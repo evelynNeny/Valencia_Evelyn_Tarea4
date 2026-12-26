@@ -8,6 +8,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PORT=8080 \
     APP_VERSION=${APP_VERSION}
 
+# Actualizar paquetes del sistema operativo
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Actualizar pip
+RUN python -m pip install --no-cache-dir --upgrade pip
+
 WORKDIR /app
 
 COPY app/ ./app/
