@@ -138,14 +138,39 @@ Limitación del rollback
 
 La recuperación de la imagen restaura la versión anterior de la aplicación, pero no revierte automáticamente cambios en bases de datos, estructuras o datos persistentes. Estos cambios requieren estrategias independientes de migración y recuperación.
 
-7. Conclusión
 
-Se implementó satisfactoriamente la parametrización de versiones mediante Docker, la automatización de pruebas y publicación en GHCR y la ejecución simultánea de diferentes entornos.
+7. Análisis de seguridad de imágenes Docker
 
-Se comprobó que la variable LIMITE_PEDIDOS permite personalizar los límites sin construir imágenes independientes para cada entorno.
+Se realizó un análisis de vulnerabilidades mediante Trivy 0.77.0 sobre la imagen publicada en GitHub Container Registry:
 
-Finalmente, se demostró la recuperación de la versión 1.0 exclusivamente en el entorno de pruebas, manteniendo desarrollo en la versión 2.0.
+ghcr.io/evelynneny/valencia_evelyn_tarea3:2.0
+
+El análisis identificó 239 hallazgos distribuidos entre los paquetes del sistema operativo Debian 13.8 y los componentes de Python.
+
+Resultados del análisis
+Severidad	Debian 13.8	Python	Total
+CRITICAL	0	0	0
+HIGH	53	0	53
+MEDIUM	83	5	88
+LOW	68	1	69
+UNKNOWN	29	0	29
+Total	233	6	239
+Interpretación
+
+El análisis no reportó vulnerabilidades de severidad CRITICAL. Sin embargo, se identificaron 53 hallazgos HIGH, principalmente asociados a paquetes del sistema operativo.
+
+También se encontraron seis vulnerabilidades en el gestor de paquetes pip de Python 3.12.16.
+
+Acciones de mejora
+
+Se considera necesario evaluar la actualización de los paquetes del sistema operativo y de pip, reconstruir la imagen Docker y ejecutar nuevamente Trivy para comparar los resultados.
+
+Los hallazgos se documentan como parte del proceso de evaluación y mejora continua de la seguridad de los contenedores.
+
+Herramienta: Trivy 0.77.0.
+
+Imagen analizada: versión 2.0 de Comercial Andina.
 
 8. Repositorio
 
-https://github.com/evelynNeny/Valencia_Evelyn_Tarea3
+https://github.com/evelynNeny/Valencia_Evelyn_Tarea4
