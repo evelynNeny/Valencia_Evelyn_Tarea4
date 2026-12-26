@@ -1,0 +1,88 @@
+
+name: Control Operativo - Comercial Andina
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/control-operativo.yml'
+  workflow_dispatch:
+    inputs:
+      limite_pedidos:
+        description: 'Límite de pedidos que tendrá el contenedor'
+        required: true
+        type: choice
+        options:
+          - '5'
+          - '20'
+        default: '5'
+
+permissions:
+  contents: read
+
+jobs:
+  control-operativo:
+    name: Evaluación operativa
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Descargar imagen Docker
+        run: |
+          docker pull ghcr.io/evelynneny/valencia_evelyn_tarea3:2.0
+
+      - name: Iniciar aplicación
+        env:
+          LIMITE: ${{ github.event_name == 'workflow_dispatch' && inputs.limite_pedidos || '5' }}
+        run: |
+          docker run -d \
+            --name portal-t4 \
+            -p 8080:8080 \
+            -e LIMITE_PEDIDOS="$LIMITE" \
+            ghcr.io/evelynneny/valencia_evelyn_tarea3:2.0
+
+      - name: Esperar disponibilidad
+        run: |
+          for i in {1..20}; do
+            if curl -fsS http://localhost:8080/salud; then
+              echo "Aplicación disponible"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "La aplicación no respondió"
+          docker logs portal-t4
+          exit 1
+
+      - name: Ejecutar control operativo
+        run: |
+          python scripts/control_operativo.py \
+            --base-url http://localhost:8080 \
+            --solicitudes 20 \
+            --limite-esperado 5 \
+            --escenario github-actions \
+            --imagen ghcr.io/evelynneny/valencia_evelyn_tarea3:2.0 \
+            --output resultados/control-github.json
+
+      - name: Guardar resultados
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-control-operativo
+          path: resultados/control-github.json
+          if-no-files-found: warn
+
+      - name: Limpiar contenedor
+        if: always()
+        run: |
+          docker rm -f portal-t4 || true
